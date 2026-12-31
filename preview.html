@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>LoopScope · 세션 탐색 시안</title>
+<style>
+:root{--ink:#172844;--quiet:#586884;--accent:#5256cd;--muted:#f4f7fb;--line:#dfe6ef;--ok:#08796d;--bad:#b63b2e;--tint:#eef0ff;--warn:#976113}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--muted);font:14px/1.6 "Segoe UI","Noto Sans KR","Malgun Gothic",sans-serif;letter-spacing:-.015em;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;border:0;background:transparent;padding:0;text-align:inherit}
+button:hover{color:var(--accent)}
+:focus-visible{outline:3px solid #777ef1;outline-offset:3px}
+p,h1,h2,h3{margin:0}
+h1{font-size:26px;letter-spacing:-.035em;line-height:1.3}
+h2{font-size:17px;line-height:1.4;letter-spacing:-.03em}
+small,.muted{color:var(--quiet);font-size:12px}
+strong,b{font-weight:650}
+svg{flex:none;display:inline-block;vertical-align:middle}
+code{font:13px/1.5 Consolas,monospace;letter-spacing:0}
+.flex,.brand,nav,.btn,.flag,.client,.rowhead,.filters,.legend,.toolkey{display:flex;align-items:center;gap:9px}
+.spread,.rowhead{justify-content:space-between}
+#top{background:#fff;border-bottom:1px solid var(--line)}
+.bar,.frame,.footer{width:min(1440px,100%);margin:auto;padding-inline:clamp(18px,3.4vw,56px)}
+.bar{display:flex;align-items:stretch;gap:clamp(25px,4vw,60px);height:70px}
+.brand{font-size:22px;font-weight:750;letter-spacing:-.055em}
+.brand svg{color:var(--accent)}
+nav{gap:26px}
+nav button{height:100%;font-weight:620;position:relative;color:var(--quiet)}
+nav button[aria-pressed=true]{color:var(--accent)}
+nav button[aria-pressed=true]:after{content:"";height:3px;background:currentColor;position:absolute;bottom:0;left:0;right:0;border-radius:2px 2px 0 0}
+.actions{margin-left:auto}
+.flag{font-size:12px;color:var(--quiet);margin-right:10px;gap:5px}
+.btn{padding:8px 14px;border-radius:8px;background:var(--ink);color:#fff;font-weight:600;justify-content:center;font-size:13px}
+.btn:hover{background:#333e6c;color:white}
+.frame{display:grid;grid-template-columns:clamp(242px,22vw,308px) minmax(0,1fr);gap:22px;margin-top:26px;align-items:start}
+.panel{border:1px solid var(--line);background:white;border-radius:15px;box-shadow:0 2px 4px #1f3f6604}
+.rail{padding:19px 12px 12px}
+.rail .rowhead{padding:0 8px}
+.search{margin:15px 6px 11px;display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:7px 10px;gap:8px;color:var(--quiet)}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px #5256cd24}
+.search input{outline:0;border:0;min-width:0;width:100%;background:transparent;font-size:13px;color:var(--ink)}
+input::placeholder{color:#758299}
+.filters{padding:0 6px 14px;gap:4px;flex-wrap:wrap}
+.filters button,.seg button{padding:5px 10px;border-radius:7px;color:var(--quiet);font-size:12px;font-weight:560;white-space:nowrap}
+.filters button:hover,.filters button[aria-pressed=true]{color:var(--accent);background:var(--tint)}
+.session{width:100%;padding:14px 12px;border:1px solid transparent;border-top-color:#edf0f7;display:block;border-radius:0}
+.session[aria-pressed=true]{border-color:#c6cbfb;background:#f0f2ff;border-radius:10px}
+.session[aria-pressed=true]+.session{border-top-color:transparent}
+.session:hover,.data:hover,.statsrow:hover,.choice:hover{background:#f5f7fd;color:var(--ink)}
+.session .name{font-size:15px;letter-spacing:-.02em}
+.sid{font-size:12px;font-weight:500;color:var(--quiet);letter-spacing:0}
+.client{gap:6px;font-size:12px;font-weight:550;color:var(--quiet)}
+.client i{display:inline-grid;place-items:center;border-radius:5px;width:19px;height:19px;color:#335b98;background:#e0ecfc;font:700 11px "Segoe UI",sans-serif}
+.client.cl i{color:#9f4a17;background:#ffead8}
+.sline{margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:12px;color:var(--quiet)}
+.err,.bad{color:var(--bad)} .good,.ok{color:var(--ok)} .model{color:var(--accent)}
+.unknown{color:var(--warn)}
+.empty{padding:24px 10px;color:var(--quiet);font-size:13px}
+#content{min-width:0}
+.titlebox{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 18px}
+.titlebox .sub{margin-top:8px;font-size:13px;color:var(--quiet);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sep{width:1px;height:13px;background:#c5cfdd}
+.state{font-size:12px;font-weight:600;border-radius:6px;background:#dff5ee;color:#066857;padding:4px 8px}
+.state.stopped{background:#fff0db;color:#83520e}
+.seg{display:flex;align-items:center;gap:2px;padding:3px;border-radius:10px;background:#e5ebf4}
+.seg button{font-size:13px;padding:5px 15px}
+.seg button[aria-pressed=true]{color:var(--ink);background:white;box-shadow:0 1px 3px #2f44641c}
+.metrics{display:grid;grid-template-columns:1.03fr .93fr .87fr 1.13fr 1.1fr;padding:21px 6px;border-bottom:1px solid var(--line)}
+.metric{display:flex;flex-direction:column;font-size:12px;color:var(--quiet);gap:4px;padding:0 clamp(10px,1.7vw,28px);border-left:1px solid var(--line)}
+.metric:first-child{border:0}
+.value{font-size:24px;line-height:1.35;color:var(--ink);letter-spacing:-.045em;font-weight:650;white-space:nowrap}
+.value span{font-size:14px;font-weight:500;margin-left:3px;letter-spacing:0}
+.value.bad{color:var(--bad)}
+.value.na{font-size:17px;line-height:32px;color:var(--quiet)}
+.note{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.7;padding:13px 21px;background:#f6f8ff;color:#39477d;border-bottom:1px solid #e7eaf7}
+.note svg{margin-top:2px;color:var(--accent)}
+.note strong{font-weight:700}
+.chart{padding:20px 20px 14px;--lab:clamp(150px,14vw,196px);--res:108px}
+.legend{gap:16px;font-size:12px;color:var(--quiet)}
+.legend>span{display:flex;align-items:center;gap:6px}
+.mark{display:inline-block;border-radius:3px;background:#16a38b;width:16px;height:8px;flex:none}
+.mark.fail,.block.err{background:repeating-linear-gradient(120deg,#d85a49,#d85a49 5px,#ed7867 5px,#ed7867 8px)}
+.mark.dot,.point{background:var(--accent);width:9px;height:9px;border-radius:2px;transform:rotate(45deg)}
+.trow{width:100%;display:grid;grid-template-columns:var(--lab) minmax(0,1fr) var(--res);align-items:center;min-height:44px;position:relative;gap:0}
+.trow.axis{min-height:35px;margin-top:10px;font-size:11px;color:var(--quiet)}
+.axis .ticks{display:flex;justify-content:space-between}
+.axis .ticks span{width:0;display:flex;justify-content:center;white-space:nowrap}
+.axis .ticks span:first-child{justify-content:start}
+.axis .ticks span:last-child{justify-content:end}
+.trow.data{border-top:1px solid #edf1f7;font-size:13px;border-radius:4px}
+.trow.data[aria-pressed=true]{background:#eff1ff;box-shadow:inset 3px 0 var(--accent);color:var(--ink)}
+.toolkey{padding-left:9px;font-weight:600;gap:8px;min-width:0}
+.idx{color:#73819a;font-size:11px;font-weight:500;width:16px}
+.track{position:relative;height:100%;background-image:linear-gradient(to right,#dfe5ef 1px,transparent 1px);background-size:25% 100%;border-right:1px solid #dfe5ef}
+.point,.block{position:absolute;display:block;top:50%}
+.point{margin:-5px 0 0 -5px;width:10px;height:10px;box-shadow:0 0 0 2px #fff}
+.point.unknown{background:#c48724}
+.block{border-radius:4px;height:15px;margin-top:-7.5px;min-width:2px;background:#16a38b}
+.result{text-align:right;padding-right:7px;font-size:12px;font-weight:550;white-space:nowrap}
+.detail{margin-top:15px;padding:18px 22px}
+.detail .rowhead{margin-bottom:10px}
+.detail p,.stats p{font-size:13px;color:var(--quiet);line-height:1.75}
+.detail h2{font-size:15px}
+.detail code,.querycode{font-size:12px;color:var(--accent);background:var(--tint);padding:3px 7px;border-radius:5px}
+.footer{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--quiet);font-size:12px;margin:20px auto 34px}
+.footer button{text-decoration:underline;text-underline-offset:3px}
+#fold{display:none}
+.stats{padding:24px}
+.statsgrid{display:grid;grid-template-columns:1.4fr 1.1fr 1fr .65fr .65fr 1.1fr .25fr;align-items:center;gap:10px;font-size:13px;width:100%;padding:15px 8px;border-bottom:1px solid #edf1f7}
+.statsgrid .num{text-align:right}.statsgrid b small{display:none}
+.statsgrid.head{font-size:12px;color:var(--quiet);margin-top:12px;background:#f6f8fc;padding-block:10px}
+.statsrow .link{color:var(--accent);justify-self:end}
+.stats .filters{margin-top:18px;padding:0}
+.stats .hint{margin-top:18px}
+dialog{width:min(94vw,550px);border:1px solid var(--line);border-radius:18px;padding:24px;color:var(--ink);box-shadow:0 25px 100px #142a522b}
+dialog::backdrop{background:#1021405e}
+dialog .close{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px}
+dialog p{font-size:13px;line-height:1.8;color:var(--quiet);margin-top:8px}
+dialog h3{font-size:15px;margin-top:18px}
+dialog .choice{display:block;padding:10px 13px;border:1px solid var(--line);border-radius:9px;margin-top:9px;font-size:13px;width:100%}
+.choice[aria-pressed=true]{background:var(--tint);border-color:#c5c9f2;color:#373ba6;font-weight:600}
+#answer{padding:16px;background:var(--muted);border-radius:10px;margin-top:15px}
+#answer p{font-size:14px;color:var(--ink)}
+#answer small{display:block;margin-top:10px}
+@media(max-width:1060px){
+.bar,.frame,.footer{padding-inline:18px}
+.frame{grid-template-columns:224px minmax(0,1fr);gap:14px}
+.filters button{padding-inline:7px}
+.chart{--lab:137px;--res:94px;padding-inline:14px}
+.toolkey{gap:4px}.value{font-size:21px}.metric{padding-inline:10px}.value.na{line-height:28px;font-size:16px}
+.session{padding-inline:8px}.stats{padding:15px}.statsgrid{font-size:12px;gap:6px}
+}
+@media(max-width:850px){
+.bar{height:62px;gap:25px}nav{gap:18px}.flag{display:none}
+.frame{grid-template-columns:1fr;margin-top:14px}
+.rail{padding:10px}
+#fold{display:inline-flex;gap:8px;align-items:center;color:var(--accent);font-size:13px}
+.rail:not(.expanded) #slist{display:none}
+.rail h2{font-size:14px}
+.footer{margin-top:16px}.titlebox{margin-top:4px}
+}
+@media(max-width:620px){
+.bar,.frame,.footer{padding-inline:12px}.brand{font-size:19px;gap:6px}
+.bar{flex-wrap:wrap;height:auto;gap:0;align-items:center;padding-top:11px}
+.actions .btn{font-size:12px;padding:7px 10px}
+nav{order:3;flex-basis:100%;height:39px;gap:22px;font-size:13px;margin-top:5px}
+h1{font-size:21px}h2{font-size:15px}.titlebox .sub{font-size:12px;gap:7px}.titlebox{align-items:flex-start;gap:5px;margin:2px 0 12px}
+.titlebox .flex{gap:6px}.seg button{padding:4px 9px;font-size:12px}
+.metrics{display:flex;flex-wrap:wrap;padding:12px 6px;gap:12px 0}
+.metric{flex-basis:33.333%;gap:2px;padding-inline:12px;font-size:11px}
+.metric:nth-child(4){border-left:none}.metric:nth-child(n+4){flex-basis:50%}
+.value{font-size:19px}.value.na{font-size:15px;line-height:26px}.value span{font-size:12px}
+.note{padding:12px;font-size:12px;gap:6px}
+.chart{padding:14px 9px 9px;--lab:105px;--res:78px}
+.chart .rowhead{align-items:flex-start;flex-direction:column;gap:6px}
+.legend{font-size:11px;gap:13px}.trow.axis{margin-top:1px;font-size:10px}
+.toolkey{font-size:11px;padding-left:6px}.idx{display:none}
+.trow.data{min-height:40px}.result{font-size:10px;padding-right:3px}
+.ticks span:nth-child(even){visibility:hidden}
+.detail{padding:14px}.detail .rowhead{flex-wrap:wrap}.detail p{font-size:12px}
+.statsgrid{grid-template-columns:1.34fr 1fr .58fr .58fr .75fr 9px;gap:5px;font-size:11px;padding-inline:2px}
+.statsgrid.head{font-size:11px}.statsgrid .project{display:none}.statsgrid .client{font-size:11px;gap:0}.statsgrid b small{display:block;font-size:10px;font-weight:450}.statsgrid .client i{display:none}
+.statsgrid .client.cl i{font-size:11px}
+.footer{align-items:flex-start;flex-direction:column}.footer span{font-size:11px}
+dialog{padding:17px}.stats{padding:13px}
+}
+</style></head><body>
+<header id="top"><div class="bar">
+<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M15 5H8a5 5 0 0 0 0 10h16a5 5 0 0 1 0 10h-6" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="23" cy="5" r="3.3" fill="#129982"/><circle cx="9" cy="25" r="3.3" fill="currentColor"/></svg>LoopScope</div>
+<nav aria-label="보기"><button id="browse" aria-pressed="true">세션 탐색</button><button id="stats" aria-pressed="false">도구 통계</button></nav>
+<div class="actions flex"><span class="flag">설계 시안 · 예시 데이터</span><button class="btn" id="mcp"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v12H9l-5 4V5Z"/><path d="m8 9 2 2-2 2m5 0h3"/></svg>MCP로 조회</button></div>
+</div></header>
+<div class="frame">
+<aside class="panel rail" id="rail">
+<div class="rowhead"><h2>최근 세션 <small id="total"></small></h2><button id="fold" aria-expanded="false" aria-controls="slist">목록 열기 ▾</button><small>예시 데이터</small></div>
+<div id="slist">
+<label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search" aria-label="프로젝트 또는 세션 검색" placeholder="프로젝트 또는 세션 번호" type="search"></label>
+<div id="clients" class="filters"></div><div id="sessions"></div>
+</div></aside>
+<main id="content"></main>
+</div>
+<div class="footer"><span>가상 기록으로 만든 화면 시안입니다. 실제 세션이나 모델에 연결되지 않습니다.</span><button id="coverage">무엇을 수집하나요?</button></div>
+<dialog id="dialog" aria-labelledby="dialogTitle"><div class="rowhead"><h2 id="dialogTitle"></h2><button class="close" aria-label="닫기" id="close"><svg viewBox="0 0 20 20" width="17" height="17" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 4l12 12M4 16 16 4"/></svg></button></div><div id="dialogBody"></div></dialog>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString("ko-KR");
+const sec=n=>(n/1000).toFixed(1)+"초";
+const stamp=n=>(n/1000).toFixed(1);
+const cost=n=>n==null?"미집계":"$"+(Math.round(n/100)/10000).toFixed(4);
+const model=(at,input,output,usd=null)=>({type:"model",at,input,output,usd});
+const tool=(name,start,at,outcome="ok")=>({type:"tool",name,start,at,outcome});
+const turn=(time,ms,items,stop=false)=>({time,ms,items,stop});
+const examples=[
+ {id:"S-42",project:"docs-kit",client:"Codex",turns:[
+  turn("14:29",3200,[model(800,1340,120),tool("docs.search",1000,1900),model(3200,2100,290)]),
+  turn("14:32",12400,[model(800,2100,180),tool("docs.search",1000,5200,"err"),model(5600,2520,90),tool("docs.search",5800,10000,"err"),model(10500,2910,120),tool("docs.search",10600,11200),model(12400,3240,240)])]},
+ {id:"S-41",project:"store-web",client:"Claude Code",turns:[
+  turn("14:18",8400,[model(1400,1800,250,4200),tool("Read",1700,2700),tool("tests.run",3000,7200),model(8400,2500,280,6300)])]},
+ {id:"S-40",project:"docs-kit",client:"Claude Code",turns:[
+  turn("13:54",7600,[model(1200,1450,110,2800),tool("docs.search",1300,2900),tool("Read",2000,3700),model(4700,2320,180,5300),tool("Edit",4900,6400),model(7600,2690,310,7450)])]},
+ {id:"S-39",project:"release-bot",client:"Codex",turns:[
+  turn("13:26",5300,[model(900,1700,180),tool("Read",1000,2000),model(2700,null,null),tool("build.check",3100,null,"unknown")],true)]},
+ {id:"S-38",project:"store-web",client:"Claude Code",turns:[
+  turn("11:46",9800,[model(900,1150,172,2600),tool("tests.run",1400,5600,"err"),model(6100,null,null),tool("Read",6300,8500),model(9800,3200,110,5150)])]},
+ {id:"S-37",project:"release-bot",client:"Codex",turns:[
+  turn("10:09",4600,[model(700,1230,102),tool("build.check",900,3500),model(4600,1800,190)])]}
+];
+const clients=["전체","Codex","Claude Code"];
+let current=examples[0], ti=1, selected=1, mode="browse", filter="전체", statsFilter="전체", question=0;
+const tt=()=>current.turns[ti];
+const isTool=e=>e.type==="tool";
+const tools=t=>t.items.filter(isTool);
+const errors=t=>tools(t).filter(e=>e.outcome==="err");
+const models=t=>t.items.filter(e=>!isTool(e));
+const cname=c=>'<span class="client '+(c==="Codex"?"":"cl")+'" title="'+c+'"><i aria-hidden="true">'+(c==="Codex"?"C":"A")+'</i>'+c+'</span>';
+const badge=t=>'<span class="state '+(t.stop?"stopped":"")+'">'+(t.stop?"중단":"응답 종료")+'</span>';
+const information='<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5m0-9v2"/></svg>';
+function filters(target,value,update){
+ $(target).innerHTML=clients.map(c=>'<button aria-pressed="'+(c===value)+'">'+c+'</button>').join("");
+ [...$(target).children].forEach((b,i)=>b.onclick=()=>{update(clients[i]);$(target).children[i].focus({preventScroll:true})});
+}
+function fold(expanded){
+ $("rail").classList.toggle("expanded",expanded);
+ $("fold").setAttribute("aria-expanded",String(expanded));
+ $("fold").textContent=expanded?"목록 닫기 ▴":"목록 열기 ▾";
+}
+function renderList(){
+ filters("clients",filter,c=>{filter=c;renderList()});
+ const query=$("search").value.trim().toLowerCase();
+ const sessions=examples.filter(s=>(filter==="전체"||s.client===filter)&&(s.project+" "+s.id).toLowerCase().includes(query));
+ $("total").textContent=sessions.length;
+ $("sessions").innerHTML=sessions.map(s=>{
+  let last=s.turns.at(-1),n=s.turns.reduce((v,t)=>v+errors(t).length,0);
+  return '<button class="session" aria-pressed="'+(mode==="browse"&&current===s)+'"><span class="rowhead"><b class="name">'+s.project+'</b><small>'+last.time+'</small></span><span class="sline">'+cname(s.client)+'<span class="sid">'+s.id+'</span></span><span class="sline"><span>턴 '+s.turns.length+'개</span><span class="'+(last.stop?"unknown":n?"err":"ok")+'">'+(last.stop?"중단":n?"도구 오류 "+n+"회":"응답 종료")+'</span></span></button>'
+ }).join("")||'<p class="empty">일치하는 세션이 없습니다. 검색어나 필터를 바꿔 보세요.</p>';
+ [...$("sessions").querySelectorAll("button")].forEach((b,i)=>b.onclick=()=>openSession(sessions[i]));
+}
+function openSession(s,which=s.turns.length-1,idx){
+ current=s;ti=which;mode="browse";
+ const first=tt().items.findIndex(e=>e.outcome==="err");
+ selected=idx??(first>=0?first:tt().items.findIndex(isTool));
+ fold(false);render();
+}
+function summary(t){
+ const m=models(t),known=m.filter(e=>e.input!=null&&e.output!=null),priced=m.filter(e=>e.usd!=null);
+ const sum=known.reduce((v,e)=>v+e.input+e.output,0);
+ return {tokens:known.length?fmt(sum):"미집계",partial:known.length!==m.length,coverage:known.length+"/"+m.length,
+ money:cost(priced.length?priced.reduce((v,e)=>v+e.usd,0):null),partialCost:priced.length>0&&priced.length<m.length};
+}
+function note(t){
+ if(current.id==="S-42"&&ti===1)return '<strong>docs.search가 두 번 실패한 뒤 성공했어요.</strong> 앞선 두 호출의 관측 구간은 총 8.4초예요.';
+ if(t.stop)return '<strong>작업이 중단됐어요.</strong> build.check의 종료 기록이 없어 결과와 소요 시간은 알 수 없어요.';
+ if(current.id==="S-40")return '<strong>도구 두 개가 0.9초 동안 겹쳤어요.</strong> 턴 시간은 시작부터 종료까지의 길이로 계산해요.';
+ if(summary(t).partial)return '<strong>모델 사용량 일부가 빠졌어요.</strong> 토큰과 추정 비용은 확인된 두 요청의 합계예요.';
+ if(current.id==="S-42")return '첫 번째 턴에서 docs.search는 한 번 호출됐고 성공했어요. 두 번째 턴과 비교해 보세요.';
+ const longest=tools(t).sort((a,b)=>(b.at-b.start)-(a.at-a.start))[0];
+ return '<strong>'+longest.name+'</strong>의 관측 구간이 '+sec(longest.at-longest.start)+'로 가장 길었어요.';
+}
+function metric(label,value,cls=""){return '<div class="metric">'+label+'<b class="value '+cls+'">'+value+'</b></div>'}
+function chart(t){
+ let s=summary(t);
+ const title='<div class="titlebox"><div><div class="flex"><h1>'+current.project+'</h1>'+badge(t)+'</div><div class="sub">'+cname(current.client)+'<span class="sep"></span>'+current.id+'<span class="sep"></span>'+t.time+' 시작</div></div><div class="seg" id="turns">'+current.turns.map((_,i)=>'<button aria-pressed="'+(ti===i)+'">턴 '+(i+1)+'</button>').join("")+'</div></div>';
+ const totals='<div class="metrics">'+metric("턴 시간",stamp(t.ms)+'<span>초</span>')+metric("도구 호출",tools(t).length+'<span>회</span>')+metric("도구 오류",errors(t).length+'<span>회</span>',errors(t).length?"bad":"")+metric("토큰"+(s.partial?" · 일부 "+s.coverage:""),s.tokens)+metric("추정 비용"+(s.partialCost?" · 일부":""),s.money,s.money==="미집계"?"na":"")+'</div>';
+ const axis='<div class="trow axis"><span style="padding-left:9px">기록</span><span class="ticks">'+[0,1,2,3,4].map(i=>'<span>'+(!i?"0":stamp(t.ms*i/4))+'초</span>').join("")+'</span><span style="text-align:right;padding-right:7px">상태 · 시간</span></div>';
+ let n=0;
+ const rows=t.items.map((e,i)=>{
+  let elem,label,res,cls;
+  if(isTool(e)){
+    label=e.name;cls=e.outcome;
+    elem=e.at==null?'<i class="point unknown" style="left:'+e.start/t.ms*100+'%"></i>':'<i class="block '+cls+'" style="left:'+e.start/t.ms*100+'%;width:'+(e.at-e.start)/t.ms*100+'%"></i>';
+    res=e.at==null?"구간 미확인":(cls==="err"?"오류":"성공")+" · "+sec(e.at-e.start);
+  }else{
+    label="모델 응답 "+(++n);cls="model";
+    elem='<i class="point" style="left:'+e.at/t.ms*100+'%"></i>';
+    res=sec(e.at)+" 시점";
+  }
+  return '<button class="trow data" aria-pressed="'+(selected===i)+'" aria-controls="detail"><span class="toolkey"><span class="idx">'+String(i+1).padStart(2,"0")+'</span>'+label+'</span><span class="track">'+elem+'</span><span class="result '+cls+'">'+res+'</span></button>';
+ }).join("");
+ $("content").innerHTML=title+'<section class="panel">'+totals+'<div class="note">'+information+'<span>'+note(t)+'</span></div><div class="chart"><div class="rowhead"><h2>호출 타임라인</h2><div class="legend"><span><i class="mark dot"></i>모델 응답</span><span><i class="mark"></i>도구 성공</span><span><i class="mark fail"></i>도구 오류</span></div></div>'+axis+'<div id="events">'+rows+'</div></div></section><section class="panel detail" id="detail" aria-live="polite"></section>';
+ [...$("turns").children].forEach((b,i)=>b.onclick=()=>{openSession(current,i);$("turns").children[i].focus({preventScroll:true})});
+ [...$("events").children].forEach((b,i)=>b.onclick=()=>{selected=i;inspect()});
+ inspect();
+}
+function inspect(){
+ const e=tt().items[selected];
+ [...$("events").children].forEach((b,i)=>b.setAttribute("aria-pressed",String(selected===i)));
+ let title,source,desc;
+ if(isTool(e)){
+   const no=tools(tt()).filter(x=>x.name===e.name).indexOf(e)+1;
+   title=e.name+' · '+['첫','두','세'][no-1]+' 번째 호출';
+   source=e.at==null?"시작 기록만 있음":e.name==="docs.search"?"MCP · isError = "+(e.outcome==="err"):"도구 결과 · "+(e.outcome==="err"?"오류":"성공");
+   desc=e.at==null?sec(e.start)+'에 관측을 시작했어요. 종료 기록이 없어 결과를 판정하지 않았어요.':sec(e.start)+'부터 '+sec(e.at)+'까지 '+sec(e.at-e.start)+' 동안 관측됐어요. '+(e.outcome==="err"?'오류 원문과 입력 인자를 저장하지 않아 실패 원인과 재시도 여부는 알 수 없어요.':'훅 사이 시간에는 권한 확인이나 다른 훅의 대기 시간도 포함될 수 있어요.');
+ }else{
+   title='모델 응답 · '+sec(e.at)+' 시점';
+   source=current.client==="Codex"?"PostModelRequest":"OTel · api_request";
+   desc=e.input==null?"이 응답은 사용량이 들어오지 않아 합계에서 제외했어요.":'입력 '+fmt(e.input)+'토큰, 출력 '+fmt(e.output)+'토큰을 보고했어요. '+(e.usd==null?'적용할 단가가 없어 비용은 미집계예요.':'보고된 추정 비용은 '+cost(e.usd)+'예요. 구독 청구액과 다를 수 있어요.');
+ }
+ $("detail").innerHTML='<div class="rowhead"><h2>'+title+'</h2><code>'+source+'</code></div><p>'+desc+'</p>';
+}
+function groups(sessions){
+ const byTool=new Map();
+ for(const s of sessions)s.turns.forEach((t,i)=>t.items.forEach((e,j)=>{
+  if(!isTool(e))return;
+  const key=[s.project,s.client,e.name].join("/");
+  if(!byTool.has(key))byTool.set(key,{s,i,j,name:e.name,n:0,failed:0,duration:null,pending:0});
+  let row=byTool.get(key);
+  if(e.at==null){row.pending++;return}
+  row.n++;if(e.outcome==="err")row.failed++;
+  if(row.duration==null||row.duration<e.at-e.start)Object.assign(row,{s,i,j,duration:e.at-e.start});
+ }));
+ return [...byTool.values()].sort((a,b)=>(b.duration??-1)-(a.duration??-1));
+}
+function stats(){
+ const rows=groups(examples.filter(s=>statsFilter==="전체"||s.client===statsFilter));
+ $("content").innerHTML='<div class="titlebox"><div><h1>도구 통계</h1><div class="sub">오늘 관측한 호출 · 예시 데이터</div></div></div><section class="stats panel"><h2>가장 오래 걸린 호출</h2><div id="statsfilter" class="filters"></div><div class="statsgrid head"><span>도구</span><span class="project">프로젝트</span><span>출처</span><span class="num">완료</span><span class="num">오류</span><span class="num">최장</span></div><div id="statsbody">'+rows.map(r=>'<button class="statsgrid statsrow" aria-label="'+r.s.project+' '+r.s.client+' '+r.name+' 완료 '+r.n+'회, 오류 '+r.failed+'회, 최장 '+(r.duration==null?"미확인":sec(r.duration))+' 상세 보기"><b>'+r.name+'<small>'+r.s.project+'</small></b><span class="project">'+r.s.project+'</span>'+cname(r.s.client)+'<span class="num">'+r.n+'</span><span class="num '+(r.failed?"err":"")+'">'+r.failed+'</span><strong class="num">'+(r.duration==null?"—":sec(r.duration))+'</strong><span class="link">›</span></button>').join("")+'</div><p class="hint">각 행을 선택하면 가장 긴 호출이 있던 턴이 열려요. 오류도 완료 건수에 포함해요. '+(statsFilter==="Claude Code"?"":"종료를 확인하지 못한 build.check 한 건은 집계에서 제외했어요.")+'</p></section>';
+ filters("statsfilter",statsFilter,v=>{statsFilter=v;stats()});
+ [...$("statsbody").children].forEach((b,i)=>b.onclick=()=>{const r=rows[i];filter="전체";$("search").value="";openSession(r.s,r.i,r.j)});
+}
+function render(){
+ $("browse").setAttribute("aria-pressed",String(mode==="browse"));$("stats").setAttribute("aria-pressed",String(mode==="stats"));
+ renderList();if(mode==="browse")chart(tt());else stats();
+}
+function show(title,body){
+ $("dialogTitle").textContent=title;$("dialogBody").innerHTML=body;
+ if(!$("dialog").open)$("dialog").showModal();
+}
+function query(){
+ const set=examples.filter(s=>s.project===current.project);
+ const g=groups(set).find(r=>r.duration!=null);
+ const t=tt(),n=tools(t).length,f=errors(t).length,p=tools(t).filter(e=>e.at==null).length;
+ const answers=[
+  ["어떤 도구 호출이 가장 길었어?","get_tool_stats",g.s.client+" "+g.s.id+"의 "+(g.i+1)+"번째 턴에서 "+g.name+" 호출이 "+sec(g.duration)+"로 가장 길었어요. 이 프로젝트에서 같은 클라이언트의 "+g.name+" 완료 "+g.n+"건 중 오류는 "+g.failed+"건이에요."],
+  [current.id+"의 "+(ti+1)+"번째 턴에 오류가 있었어?","get_turn",current.client+"에서 도구 호출 "+n+"건을 관측했어요. "+(f?errors(t)[0].name+" 오류가 "+f+"건 있었어요. ":"확인된 오류는 없어요. ")+(p?"종료 기록이 없는 호출이 "+p+"건 있어요.":("마지막 도구 호출은 "+(tools(t).at(-1).outcome==="ok"?"성공":"실패")+"했어요."))],
+  ["오늘 이 프로젝트의 세션을 보여줘.","list_sessions",set.map(s=>s.turns.at(-1).time+" "+s.client+" "+s.id+" · 턴 "+s.turns.length+"개").join("<br>")]
+ ];
+ show("MCP로 조회",'<p>예시 프로젝트는 <b>'+current.project+'</b>입니다. 미리 정한 질문을 고르면 읽기 전용 MCP가 전달할 내용을 볼 수 있어요.</p><div id="questions">'+answers.map((a,i)=>'<button class="choice" aria-pressed="'+(question===i)+'">'+a[0]+'</button>').join("")+'</div><div id="answer" aria-live="polite"><code class="querycode">'+answers[question][1]+'</code><p>'+answers[question][2]+'</p><small>'+current.project+' · 오늘의 예시 기록 · 실제 모델 호출 없음</small></div>');
+ [...$("questions").children].forEach((b,i)=>b.onclick=()=>{question=i;query();$("questions").children[i].focus()});
+}
+$("fold").onclick=()=>fold(!$("rail").classList.contains("expanded"));
+$("search").oninput=renderList;
+$("browse").onclick=()=>{mode="browse";render()};
+$("stats").onclick=()=>{mode="stats";fold(false);render()};
+$("close").onclick=()=>$("dialog").close();
+$("coverage").onclick=()=>show("수집 범위 설계",'<h3>기본 기록</h3><p>허용한 프로젝트에서 연결 이후의 세션, 턴, 도구 호출 시각과 결과를 기록해요. 모든 도구에서 결과를 받을 수 있는 것은 아니에요.</p><h3>사용량과 비용</h3><p>지원되는 Codex 모델 훅과 선택형 Claude Code 관측 로그에서 확인된 숫자만 사용해요. 비용을 모르면 미집계, 일부만 확인하면 부분합으로 표시해요.</p><h3>저장하지 않는 내용</h3><p>입력한 문장과 답변, 명령어, 도구 인자와 결과 원문은 저장하지 않아요. MCP로 조회한 요약은 연결한 모델에 전달될 수 있어요.</p><h3>현재 상태</h3><p>이 화면은 가상 데이터로 만든 설계 시안이에요. 실제 수집과 외부 요청은 없어요.</p>');
+$("mcp").onclick=()=>{question=0;query()};
+render();
+</script></body></html>

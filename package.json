@@ -1,0 +1,71 @@
+{
+  "name": "loopscope",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Codex와 Claude Code의 작업 과정을 내 PC에만 기록하는 모니터",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ggudas/loopscope.git"
+  },
+  "keywords": [
+    "codex",
+    "claude-code",
+    "ai-agent",
+    "mcp",
+    "model-context-protocol",
+    "observability",
+    "monitoring",
+    "opentelemetry",
+    "local-first"
+  ],
+  "type": "module",
+  "bin": {
+    "loopscope": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/trace.d.ts",
+      "default": "./dist/trace.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/install/*.js",
+    "dist/trace.d.ts",
+    "dist/web"
+  ],
+  "engines": {
+    "node": ">=24.2"
+  },
+  "scripts": {
+    "build": "npm run theme && tsc -p tsconfig.json && tsc -p web/tsconfig.json && vite build --config web/vite.config.ts",
+    "theme": "astryx theme build web/src/theme/source.ts",
+    "demo": "node dist/cli.js demo",
+    "site": "tsc -p site/tsconfig.json && node site/build.mjs",
+    "test": "npm run build && vitest run",
+    "e2e": "npm run build && node test/e2e/run.mjs && node test/e2e/app.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "fastify": "5.12.10",
+    "smol-toml": "1.9.1"
+  },
+  "devDependencies": {
+    "@astryxdesign/cli": "0.7.36",
+    "@astryxdesign/core": "0.7.36",
+    "@astryxdesign/theme-neutral": "0.7.36",
+    "@stylexjs/stylex": "0.19.2",
+    "@stylexjs/unplugin": "0.19.2",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

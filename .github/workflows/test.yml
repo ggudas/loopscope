@@ -1,0 +1,21 @@
+name: test
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+# Windows에서만 시험해 온 도구다. 실제 제품의 실행 파일이 필요한 종단 시험(test/e2e)은 여기서 돌리지 않는다.
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run site
+      - run: npm pack --dry-run --ignore-scripts

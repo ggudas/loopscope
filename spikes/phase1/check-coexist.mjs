@@ -1,0 +1,31 @@
+// 원격 답장·승인 훅(EchoLoop 방식)과 함께 쓰는 시험. 사용법: node check-coexist.mjs [claude-cli|claude-desktop ...] [--events]
+// 같은 작업을 LoopScope 없이 한 번, 함께 한 번 돌려 답장과 승인이 똑같이 동작하는지, 답장으로 이어진 작업이 어떻게 기록되는지 본다.
+import http from "node:http"; import { spawn } from "node:child_process"; import { randomBytes } from "node:crypto"; import { mkdirSync, rmSync, writeFileSync } from "node:fs"; import { join } from "node:path";
+import { BIN, LIB, RAW, cleanEnv, listen, readBody, tidy } from "./lib/common.mjs"; import { startMockAnthropic } from "./lib/mock-anthropic.mjs"; import { claudeInputs, mcpHooks } from "./lib/intake.mjs"; import { merge } from "./lib/merge.mjs";
+const args = process.argv.slice(2), show = args.includes("--events"), bins = args.filter((a) => !a.startsWith("--")), q = JSON.stringify; let bad = 0;
+async function run(bin, together) {
+  const id = `coexist-${bin}-${together ? "both" : "alone"}`, home = join(RAW, "homes", id), project = join(RAW, "projects", id); for (const d of [home, project]) { rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); }
+  const got = [], asked = []; const collector = http.createServer(async (req, res) => { got.push(JSON.parse((await readBody(req)).toString("utf8"))); res.writeHead(204).end(); }), port = await listen(collector);
+  const plan = { s: [{ tools: [{ name: "Bash", input: { command: "node -e 1", description: "x" } }] }, { text: "done" }], reply: [{ tools: [{ name: "mcp__probe__ok", input: { note: "x" } }] }, { text: "done" }] };
+  const mock = await startMockAnthropic(plan, (r) => { if (r.name) asked.push(`${r.name}:${r.step}`); });
+  const policy = { key: randomBytes(16).toString("hex"), secret: randomBytes(32).toString("hex"), projects: [{ root: project, alias: "alpha" }] }; writeFileSync(join(home, "policy.json"), q(policy));
+  const remote = { type: "command", command: process.execPath, args: [join(LIB, "fake-remote.mjs"), join(home, "woken")] }, hooks = { Stop: [{ hooks: [{ ...remote, asyncRewake: true, timeout: 60 }] }], PermissionRequest: [{ hooks: [{ ...remote, timeout: 30 }] }] };
+  if (together) for (const [e, g] of Object.entries(mcpHooks("loopscope_ingest", claudeInputs(policy.key)))) (hooks[e] ??= []).push(...g); // 기존 항목 뒤에 덧붙인다
+  writeFileSync(join(home, "settings.json"), q({ hooks, ...(together && { permissions: { deny: ["mcp__loopscope_ingest"] } }) }));
+  const mcpServers = { probe: { type: "stdio", command: process.execPath, args: [join(LIB, "probe-mcp.mjs"), home] }, ...(together && { loopscope_ingest: { type: "stdio", command: process.execPath, args: [join(LIB, "ingest-mcp.mjs"), String(port), join(home, "spool.jsonl"), "/event", "claude", join(home, "policy.json")] } }) }; writeFileSync(join(home, "mcp.json"), q({ mcpServers }));
+  const c = spawn(BIN[bin], ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--permission-prompt-tool", "stdio", "--model", "claude-haiku-5-5", "--mcp-config", join(home, "mcp.json"), "--strict-mcp-config", "--no-session-persistence", "--allowedTools", "mcp__probe"], { cwd: project, env: cleanEnv({ CLAUDE_CONFIG_DIR: home, ANTHROPIC_BASE_URL: `http://127.0.0.1:${mock.port}`, ANTHROPIC_API_KEY: "mock-key-not-real", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", DISABLE_AUTOUPDATER: "1" }), stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
+  let out = ""; c.stdout.on("data", (d) => (out += d)); const t0 = Date.now(); c.stdin.write(q({ type: "user", message: { role: "user", content: [{ type: "text", text: "[[scenario:s]] go" }] }, parent_tool_use_id: null }) + "\n");
+  const until = Date.now() + 25_000; while (Date.now() < until && !asked.includes("reply:1")) await new Promise((r) => setTimeout(r, 100)); await new Promise((r) => setTimeout(r, 2500));
+  c.stdin.end(); const guard = setTimeout(() => c.kill(), 8000); await new Promise((r) => c.on("close", r)); clearTimeout(guard); await new Promise((r) => setTimeout(r, 300)); collector.close(); collector.closeAllConnections(); mock.close(); tidy(home);
+  const L = out.split("\n").filter((x) => x.startsWith("{")).map((x) => JSON.parse(x)), results = L.flatMap((m) => m.type === "user" && Array.isArray(m.message?.content) ? m.message.content.filter((b) => b.type === "tool_result").map((b) => (b.is_error ? "실패" : "성공")) : []);
+  return { asked: asked.join(" "), results: results.join(" "), got, t0, leaked: got.filter((e) => /CANARY/.test(q(e))).length };
+}
+await Promise.all((bins.length ? bins : ["claude-cli", "claude-desktop"]).map(async (bin) => {
+  const [alone, both] = await Promise.all([run(bin, false), run(bin, true)]), log = [`■ ${bin}`], check = (label, ok, detail) => { bad += !ok; log.push(`  ${ok ? "통과" : "실패"}  ${label} — ${detail}`); };
+  check("원격 답장이 세션을 깨워 다음 작업까지 이어짐", both.asked === alone.asked && both.asked.includes("reply:1"), `모델 요청 순서: 단독 [${alone.asked}] / 함께 [${both.asked}]`);
+  check("원격 승인이 그대로 적용됨", both.results === alone.results && both.results.startsWith("성공"), `도구 결과: 단독 [${alone.results}] / 함께 [${both.results}]`);
+  const m = merge(both.got), t = [...m.turns.values()], first = [...m.calls.values()].find((c) => c.tool === "Bash"); check("답장으로 이어진 작업이 별도 턴으로 기록되고, 기다린 시간이 앞 턴에 섞이지 않음", t.length === 2 && t.map((x) => x.trigger).join() === "user,hook" && t.every((x) => x.started && x.outcome === "completed") && Date.parse(t[1].started) - Date.parse(t[0].ended) > 2500, `턴의 시작 계기 [${t.map((x) => x.trigger)}], 두 턴 사이 ${((Date.parse(t[1].started) - Date.parse(t[0].ended)) / 1000).toFixed(1)}초`);
+  const open = Date.parse(first.finished) - Date.parse(first.started); check("승인을 기다린 시간이 도구 실행 시간에 들어가지 않음", first.duration_ms > 0 && open - first.duration_ms > 1400, `훅 사이 ${open}ms 중 실행 ${first.duration_ms}ms`);
+  const turns = [...new Set(both.got.map((e) => e.turn).filter(Boolean))], short = (t) => t ? `턴${turns.indexOf(t) + 1}` : "-"; check("답장 원문이 기록되지 않음", both.leaked === 0 && both.got.length > 0, `이벤트 ${both.got.length}건`);
+  log.push(`  기록된 턴 ${turns.length}개`); if (show) for (const e of both.got) log.push(`    ${((Date.parse(e.at) - both.t0) / 1000).toFixed(2).padStart(6)}초  ${short(e.turn)}  ${e.kind}${e.outcome ? ":" + e.outcome : ""}  ${e.tool ?? ""}`); console.log(log.join("\n"));
+})); console.log(`판정: ${bad ? `실패 ${bad}건` : "모두 통과"}`); process.exit(bad ? 1 : 0);
