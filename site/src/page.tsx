@@ -107,7 +107,7 @@ export function Page({ version, published, repository, example }: Facts) {
           <HStack as="footer" gap={4} wrap="wrap">
             <Text type="supporting">LoopScope {version} · Apache-2.0</Text>
             {repository && <Link type="supporting" href={repository}>소스와 문서</Link>}
-            <Link type="supporting" href="licenses.md">함께 쓴 라이브러리</Link>
+            <Link type="supporting" href="licenses.txt">함께 쓴 라이브러리</Link>
           </HStack>
         </VStack>
       </LayoutContent>} />

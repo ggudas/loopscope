@@ -2,7 +2,7 @@
 
 [소개](../README.md) · [검증 결과](validation.md)
 
-소스는 2026-12-31에 [GitHub](https://github.com/ggudas/loopscope)에 공개했다. npm 패키지와 소개 페이지는 바로 올릴 수 있게 준비만 해 두었다. 올린 것은 되돌리기 어려우므로 계정 주인이 정하고 올린다. 둘은 서로 달라서 하나만 해도 된다.
+2026-12-31에 소스를 [GitHub](https://github.com/ggudas/loopscope)에, 소개 페이지와 데모를 [GitHub Pages](https://ggudas.github.io/loopscope/)에 공개했다. npm 패키지는 바로 올릴 수 있게 준비만 해 두었다. 한 번 올린 버전은 되돌리기 어려우므로 계정 주인이 정하고 올린다.
 
 ## 1. 고친 소스 올리기
 
@@ -38,15 +38,24 @@ git push
 
 올린 뒤에는 [README](../README.md)의 ‘설치’와 [trace 문서](trace.md)의 설치 명령을 `npm install -g loopscope`와 `npm install loopscope`로 바꾼다. 소개 페이지는 `private`이 없어지면 저절로 바뀐다.
 
-## 3. 소개 페이지와 데모 올리기
+## 3. 소개 페이지와 데모 고치기
 
-```powershell
-npm run site
-```
+소스를 올려도 페이지는 저절로 바뀌지 않는다.
 
-결과는 `site/dist`에 있다. 서버에서 도는 코드가 없으므로 이 폴더를 그대로 올리면 된다. 데모에는 가상 기록만 들어 있고, 열어도 어디에도 요청을 보내지 않는다.
+1. **만들어서 본다.** 결과는 `site/dist/index.html`이고, 파일을 바로 열어도 된다.
 
-GitHub Pages에 올리려면 [저장소 설정의 **Pages**](https://github.com/ggudas/loopscope/settings/pages)에서 Source를 **GitHub Actions**로 바꾸고, **Actions** 탭에서 `pages`를 골라 **Run workflow**를 누른다. 저절로 올라가지는 않는다.
+   ```powershell
+   npm run site
+   ```
+
+2. **올린다.** 고친 소스를 GitHub에 올린 뒤 [Actions의 `pages`](https://github.com/ggudas/loopscope/actions/workflows/pages.yml)에서 **Run workflow**를 누른다. 1분쯤 걸린다.
+3. **올라간 주소를 시험한다.** 이 PC에 빌드한 제품이 있어야 한다.
+
+   ```powershell
+   node test/e2e/site.mjs --at=https://ggudas.github.io/loopscope/
+   ```
+
+서버에서 도는 코드는 없다. 데모에는 가상 기록만 들어 있고, 쓰는 동안 자기 파일 말고는 요청하지 않는다. 페이지를 내리려면 [저장소 설정의 **Pages**](https://github.com/ggudas/loopscope/settings/pages)에서 **Unpublish site**를 고른다.
 
 ## 공개하기 전에 볼 것
 

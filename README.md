@@ -2,7 +2,7 @@
 
 **AI 코딩이 어디서 오래 걸렸는지 보여 준다.** Codex와 Claude Code가 쓴 도구와 걸린 시간, 오류, 토큰을 내 PC에만 기록한다. 같은 기록을 웹 화면에서 보거나, 쓰던 AI에게 말로 물어볼 수 있다. 대화 내용과 명령어는 저장하지 않는다.
 
-[화면](docs/screens.md)　·　[수집 구조와 데이터 계약](docs/architecture.md)　·　[직접 만든 도구 재기](docs/trace.md)　·　[휴대폰 알림](docs/alerts.md)　·　[검증 결과](docs/validation.md)
+[소개 페이지](https://ggudas.github.io/loopscope/)　·　[눌러 보는 데모](https://ggudas.github.io/loopscope/demo.html)　·　[화면](docs/screens.md)　·　[수집 구조와 데이터 계약](docs/architecture.md)　·　[직접 만든 도구 재기](docs/trace.md)　·　[휴대폰 알림](docs/alerts.md)　·　[검증 결과](docs/validation.md)
 
 ![세션 S-42의 둘째 턴에서 docs.search가 두 번 실패하고 세 번째에 성공한 시간축](docs/screen-timeline.png)
 
@@ -10,7 +10,9 @@
 
 ## 먼저 구경하기
 
-Windows와 Git, Node.js 24.2 이상이 필요하다. 소스를 받아 아래처럼 실행하면 가상 기록이 든 화면이 열린다. Codex와 Claude Code에는 연결하지 않고, 내 설정과 기록도 건드리지 않는다.
+설치하지 않고 브라우저에서 [데모](https://ggudas.github.io/loopscope/demo.html)를 눌러 볼 수 있다. 가상 기록만 들어 있고, 페이지의 파일을 받는 것 말고는 아무 요청도 하지 않는다.
+
+내 PC에서 보려면 Windows와 Git, Node.js 24.2 이상이 필요하다. 소스를 받아 아래처럼 실행하면 같은 가상 기록이 든 화면이 열린다. Codex와 Claude Code에는 연결하지 않고, 내 설정과 기록도 건드리지 않는다.
 
 ```powershell
 git clone https://github.com/ggudas/loopscope.git
@@ -152,7 +154,7 @@ Windows 11 PC 한 대에서, 실제 제품의 실행 파일에 모델만 정해 
 npm test
 ```
 
-단위 시험을 돌린다. 실제 제품과 브라우저를 쓰는 종단 시험은 [따로 적었다](docs/validation.md#시험을-다시-돌리는-방법). 공개용 소개 페이지와 브라우저에서 바로 눌러 보는 데모는 `npm run site`로 만들고, 결과는 `site/dist/index.html`이다. 공개하는 순서는 [공개하는 방법](docs/release.md)에 있다.
+단위 시험을 돌린다. 실제 제품과 브라우저를 쓰는 종단 시험은 [따로 적었다](docs/validation.md#시험을-다시-돌리는-방법). 소개 페이지와 데모는 `npm run site`로 만들고, 결과는 `site/dist/index.html`이다. 올리는 순서는 [공개하는 방법](docs/release.md)에 있다.
 
 개발 기록은 [1단계 측정 결과](docs/phase1-findings.md), [설계 검토와 결정](docs/design-review.md), [검증 결과와 개발 순서](docs/validation.md)에 있다.
 

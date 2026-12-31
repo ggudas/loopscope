@@ -1,6 +1,6 @@
 // 공개용 소개 페이지와 데모를 site/dist에 만든다. 정적 호스팅에 그대로 올려도 되고, 서버 없이 index.html을 두 번 눌러 열어도 된다.
 // 사용법: npm run site
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "vite";
@@ -32,5 +32,6 @@ writeFileSync(join(out, "demo.html"), html("LoopScope 데모", "demo", `<script 
 const quoted = JSON.stringify(data).replace(/[\\']/g, "\\$&").replace(/[\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
 writeFileSync(join(out, "data.js"), `window.LOOPSCOPE_DEMO='${quoted}';\n`);
 for (const [from, to] of [["../web/src/icon.svg", "icon.svg"], ["images/timeline.png", "timeline.png"], ["images/timeline-mobile.png", "timeline-mobile.png"]]) copyFileSync(join(here, from), join(out, to));
+renameSync(join(out, "licenses.md"), join(out, "licenses.txt")); // 브라우저가 내려받지 않고 바로 보여 준다
 rmSync(join(out, "text"), { recursive: true }); rmSync(join(out, "page.js")); // 소개 페이지는 모양과 글만 쓴다
 console.log(join(out, "index.html"));

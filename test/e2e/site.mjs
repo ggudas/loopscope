@@ -1,4 +1,4 @@
-// 공개용 소개 페이지와 데모 시험. 먼저 npm run build와 npm run site로 만든다. 사용법: node test/e2e/site.mjs [--shots=폴더]
+// 공개용 소개 페이지와 데모 시험. 먼저 npm run build와 npm run site로 만든다. 사용법: node test/e2e/site.mjs [--shots=폴더] [--at=이미 올린 주소]
 // 같은 가상 기록을 넣은 진짜 수집기의 화면을 나란히 열어, 데모가 진짜 제품과 같은 것을 보여 주는지 글자로 견준다. 사용자의 설정과 기록은 쓰지 않는다.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -11,11 +11,11 @@ import { look, openBrowser } from "./lib/browser.mjs";
 import { RAW, listen, sleep } from "./lib/common.mjs";
 import { freePort, report, verdict } from "./lib/lab.mjs";
 
-const dist = resolve("site/dist"), shots = process.argv.find((a) => a.startsWith("--shots="))?.slice(8); if (!existsSync(join(dist, "index.html"))) { console.error("site/dist가 없습니다. 먼저 npm run site를 실행하세요."); process.exit(2); } if (shots) mkdirSync(shots, { recursive: true });
+const given = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3), dist = resolve("site/dist"), shots = given("shots"); if (!existsSync(join(dist, "index.html"))) { console.error("site/dist가 없습니다. 먼저 npm run site를 실행하세요."); process.exit(2); } if (shots) mkdirSync(shots, { recursive: true });
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".md": "text/plain; charset=utf-8" };
 // 주소가 깊은 정적 호스팅(이름.github.io/저장소)처럼 하위 폴더에서 내보낸다.
 const host = createServer((req, res) => { const name = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/deep\/site\//, ""), file = join(dist, name || "index.html"); if (!req.url.startsWith("/deep/site/") || name.includes("..") || !existsSync(file)) { res.writeHead(404).end(); return; } res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file)); });
-const web = `http://127.0.0.1:${await listen(host)}/deep/site/`, disk = `${pathToFileURL(dist).href}/`;
+const local = `http://127.0.0.1:${await listen(host)}/deep/site/`, web = given("at")?.replace(/\/?$/, "/") ?? local, disk = `${pathToFileURL(dist).href}/`;
 
 const home = join(RAW, "site", "home"), port = await freePort(), at = `http://127.0.0.1:${port}/`, begun = Date.now(), { config, sessions: S } = seed(home, { port, now: DEMO_AT }), collector = await startCollector({ home, now: () => DEMO_AT + Date.now() - begun }), browser = await openBrowser(), pages = [];
 const { check, note, print } = report("공개 페이지"), blank = async (o) => { const p = await browser.page(o); pages.push(p); return p; };
