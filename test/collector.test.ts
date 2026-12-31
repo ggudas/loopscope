@@ -86,10 +86,10 @@ test.concurrent("수집기를 껐다 켜도 빠지거나 두 번 세지 않고, 
   await until(() => count(c, "events", "kind = 'tool.started'") === sent); expect(count(c, "calls")).toBe(sent);
 });
 test.concurrent("수집기가 꺼진 사이에 턴 도중 끝난 세션은 실행 중으로 남지 않고, 살아 있는 세션은 닫지 않는다", async () => {
-  const L = await lab(), first = await L.start({ closeMs: 60_000 }), dead = L.session("dead"), alive = L.session("alive"), // 느린 PC에서 연결이 잠깐 끊겨도 첫 수집기가 닫지 않게 한다
+  const L = await lab(), first = await L.start({ closeMs: 60_000 }), dead = L.session("dead"), alive = L.session("alive"), // 느린 PC에서 연결이 잠깐 끊겨도 첫 수집기가 닫지 않게 하고, 둘째 수집기는 살아 있는 세션이 다시 연결할 때까지(Windows에서 2초쯤) 넉넉히 기다린다
     open = { hook_event_name: "PreToolUse", tool_use_id: "x", tool_name: "Read", tool_input: {} };
   for (const s of [dead, alive]) { s.hook({ hook_event_name: "UserPromptSubmit" }); s.hook(open); } await until(() => count(first, "calls", "outcome = 'running'") === 2);
-  await first.stop(); await dead.box.close(1); const c = await L.start({ unseenMs: 600 }), key = { dead: dead.intake.sessions()[0]!, alive: alive.intake.sessions()[0]! };
+  await first.stop(); await dead.box.close(1); const c = await L.start({ unseenMs: 5_000 }), key = { dead: dead.intake.sessions()[0]!, alive: alive.intake.sessions()[0]! };
   const of = (name: keyof typeof key, column: string, table = "sessions") => (c.store.db.prepare(`SELECT ${column} AS v FROM ${table} WHERE ${table === "sessions" ? "key" : "session"} = ?`).get(key[name]) as { v: unknown }).v;
   await until(() => of("dead", "closed_at") !== null); expect(of("dead", "closed_at")).toBe(of("dead", "last_at")); expect(of("dead", "outcome", "turns")).toBe("unclosed"); expect(of("dead", "outcome", "calls")).toBe("unclosed");
   await new Promise((r) => setTimeout(r, 700)); expect(of("alive", "closed_at")).toBe(null); expect(of("alive", "outcome", "turns")).toBe("running"); expect(count(c, "events", "kind = 'session.closed'")).toBe(1);
